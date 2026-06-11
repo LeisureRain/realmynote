@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">我的记事本</string>
+
+    <string name="empty_hint">还没有笔记\n点右下角 + 开始写第一篇</string>
+    <string name="editor_hint">写点什么……</string>
+    <string name="new_note">新建笔记</string>
+
+    <string name="action_import">导入笔记</string>
+    <string name="action_export">导出全部笔记</string>
+    <string name="action_done">完成</string>
+    <string name="action_delete">删除</string>
+
+    <string name="delete_title">删除这条笔记？</string>
+    <string name="delete_message">删除后无法恢复。</string>
+    <string name="delete">删除</string>
+    <string name="cancel">取消</string>
+    <string name="ok">确定</string>
+
+    <string name="export_title">选择导出格式</string>
+    <string name="export_json_desc">JSON（完整备份，可重新导入）</string>
+    <string name="export_csv_desc">CSV（可用 Excel 打开）</string>
+    <string name="export_done">已导出 %1$d 条笔记</string>
+    <string name="export_failed">导出失败：%1$s</string>
+
+    <string name="importing">正在导入……</string>
+    <string name="import_done">导入完成：新增 %1$d 条，跳过重复 %2$d 条</string>
+    <string name="import_date_fallback">；其中 %1$d 条时间无法识别，已使用当前时间</string>
+    <string name="import_failed">导入失败：%1$s</string>
+    <string name="import_xls_unsupported">不支持老版 .xls 文件，请在 Excel 中另存为 .xlsx 或 CSV 后再导入</string>
+    <string name="import_empty">文件中没有找到可导入的笔记</string>
+
+    <string name="widget_label">快速写笔记</string>
+    <string name="widget_write">写笔记</string>
+    <string name="widget_desc">一键进入写作界面</string>
+</resources>

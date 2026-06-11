@@ -1,0 +1,116 @@
+package com.romp.realmynote.data;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class NoteRepository {
+    private static NoteRepository instance;
+    private final NoteDbHelper helper;
+
+    public static synchronized NoteRepository get(Context context) {
+        if (instance == null) {
+            instance = new NoteRepository(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    private NoteRepository(Context context) {
+        helper = new NoteDbHelper(context);
+    }
+
+    /** 全部笔记，按创建时间倒序 */
+    public List<Note> getAll() {
+        List<Note> notes = new ArrayList<>();
+        SQLiteDatabase db = helper.getReadableDatabase();
+        try (Cursor c = db.query("notes", null, null, null, null, null,
+                "created_at DESC, id DESC")) {
+            while (c.moveToNext()) {
+                notes.add(fromCursor(c));
+            }
+        }
+        return notes;
+    }
+
+    public Note getById(long id) {
+        SQLiteDatabase db = helper.getReadableDatabase();
+        try (Cursor c = db.query("notes", null, "id=?",
+                new String[]{String.valueOf(id)}, null, null, null)) {
+            if (c.moveToFirst()) {
+                return fromCursor(c);
+            }
+        }
+        return null;
+    }
+
+    public long insert(Note note) {
+        long id = helper.getWritableDatabase().insert("notes", null, toValues(note));
+        note.id = id;
+        return id;
+    }
+
+    public void update(Note note) {
+        helper.getWritableDatabase().update("notes", toValues(note), "id=?",
+                new String[]{String.valueOf(note.id)});
+    }
+
+    public void delete(long id) {
+        helper.getWritableDatabase().delete("notes", "id=?",
+                new String[]{String.valueOf(id)});
+    }
+
+    /**
+     * 批量导入（单事务）。created_at 与 content 完全相同的记录视为重复并跳过。
+     *
+     * @return int[]{新增条数, 跳过的重复条数}
+     */
+    public int[] bulkInsert(List<Note> notes) {
+        SQLiteDatabase db = helper.getWritableDatabase();
+        int inserted = 0;
+        int skipped = 0;
+        db.beginTransaction();
+        try {
+            for (Note n : notes) {
+                if (exists(db, n)) {
+                    skipped++;
+                    continue;
+                }
+                db.insert("notes", null, toValues(n));
+                inserted++;
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return new int[]{inserted, skipped};
+    }
+
+    private boolean exists(SQLiteDatabase db, Note n) {
+        try (Cursor c = db.query("notes", new String[]{"id"},
+                "created_at=? AND content=?",
+                new String[]{String.valueOf(n.createdAt), n.content},
+                null, null, null, "1")) {
+            return c.moveToFirst();
+        }
+    }
+
+    private static ContentValues toValues(Note n) {
+        ContentValues v = new ContentValues();
+        v.put("created_at", n.createdAt);
+        v.put("updated_at", n.updatedAt);
+        v.put("content", n.content);
+        return v;
+    }
+
+    private static Note fromCursor(Cursor c) {
+        return new Note(
+                c.getLong(c.getColumnIndexOrThrow("id")),
+                c.getLong(c.getColumnIndexOrThrow("created_at")),
+                c.getLong(c.getColumnIndexOrThrow("updated_at")),
+                c.getString(c.getColumnIndexOrThrow("content")));
+    }
+}
