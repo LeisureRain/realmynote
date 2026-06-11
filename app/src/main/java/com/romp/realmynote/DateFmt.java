@@ -7,9 +7,9 @@ import java.util.Locale;
 /** 日期显示与导出格式 */
 public class DateFmt {
 
-    /** 界面显示：2026年6月11日 09:30 */
+    /** 界面显示：2026年6月11日 星期四 09:30（星期固定中文，与全中文界面一致） */
     public static String display(long millis) {
-        return new SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.getDefault())
+        return new SimpleDateFormat("yyyy年M月d日 EEEE HH:mm", Locale.CHINA)
                 .format(new Date(millis));
     }
 

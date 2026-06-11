@@ -13,13 +13,53 @@
 
 - ✍️ 写作：点 + 或桌面小组件直接进入写作界面，**返回键即自动保存**（空内容不保存）
 - 📌 **桌面小组件**：长按桌面空白处 → 微件/小组件 → 找「我的记事本 · 快速写笔记」拖到桌面；点一下直达写作界面
-- 📥 导入旧笔记：见下方第一章（手把手教程）
+- 📥 导入旧笔记：见下方第二章（手把手教程）
 - 📤 导出：菜单 → 导出全部笔记 → JSON（完整备份，可重新导入）或 CSV（Excel 直接打开）
 - ☁️ 系统自动备份：手机开启「设置 → 云备份」后笔记随系统自动备份，换机自动恢复（手动导出 JSON 是双保险）
 
 ---
 
-## 一、导入旧笔记手把手教程 ⭐
+## 一、日常使用图文教程
+
+### 写笔记：返回键就是保存
+
+<p>
+<img src="docs/screenshots/shot_main.png" width="230" alt="主界面：笔记按时间倒序排列">
+<img src="docs/screenshots/shot_newnote.png" width="230" alt="新建笔记：键盘自动弹出">
+<img src="docs/screenshots/shot_editor.png" width="230" alt="写作界面">
+</p>
+
+1. 打开 App 看到的就是笔记列表，最新的在最上面（标题栏下每条笔记都带创建时间）
+2. 点右下角 **➕** 进入写作界面，键盘自动弹出，落笔就写
+3. 写完**直接按返回键**——自动保存并回到列表（也可以点右上角 ✔）；什么都没写就返回则不会产生空笔记
+
+想删除某条笔记：在列表里**长按**它，或在写作界面点右上角 **⋮ → 删除**（删除前都有确认弹窗）。
+
+### 桌面小组件：点一下就开写
+
+<p>
+<img src="docs/screenshots/shot_widgetpicker.png" width="230" alt="小组件选择器中的「快速写笔记」">
+<img src="docs/screenshots/shot_widget.png" width="230" alt="添加到桌面后的小组件">
+</p>
+
+1. 长按桌面空白处 → 选 **微件**（有的手机叫「小组件」「添加工具」）
+2. 找到 **我的记事本 · 快速写笔记**，按住拖到桌面
+3. 以后点一下这个小组件就直达写作界面，写完按返回直接回到桌面
+
+### 导入与导出
+
+<p>
+<img src="docs/screenshots/shot_menu.png" width="230" alt="右上角菜单">
+<img src="docs/screenshots/shot_export.png" width="230" alt="导出格式选择">
+</p>
+
+- 右上角 **⋮** 菜单里有三项：**导入笔记**、**导出全部笔记**、**关于**（看当前版本号）
+- 导出时二选一：**JSON**（完整备份，可重新导入本 App）或 **CSV**（Excel/WPS 双击直接打开不乱码），文件保存位置由你在系统弹出的界面里选
+- 导入支持 XLSX / CSV / JSON，详见下一章手把手教程
+
+---
+
+## 二、导入旧笔记手把手教程 ⭐
 
 ### 第 1 步：把旧笔记整理成两列表格
 
@@ -77,7 +117,7 @@
 
 ---
 
-## 二、开发环境（本机已全部配好）
+## 三、开发环境（本机已全部配好）
 
 | 组件 | 位置 | 说明 |
 |---|---|---|
@@ -90,7 +130,7 @@
 
 > ⚠️ 不要随意升级 `build.gradle` 里的 AGP / compileSdk 版本——本机 SDK 最高只有 API 31，升级会构建失败。维持现状即可正常开发。
 
-## 三、常用命令（在项目根目录的 Git Bash 中执行）
+## 四、常用命令（在项目根目录的 Git Bash 中执行）
 
 ```bash
 # 构建 debug 包（日常开发自测用）
@@ -111,7 +151,7 @@ ANDROID_AVD_HOME=/d/develop/Android_AVD ANDROID_SDK_ROOT=/d/develop/Android_SDK 
 
 也可以用 Android Studio 打开本项目（File → Open 选项目根目录），直接点绿色运行按钮。
 
-## 四、发布新版本的标准流程
+## 五、发布新版本的标准流程
 
 1. 改代码
 2. 打开 `app/build.gradle`，把 `versionCode 1` 加 1（每次发版必须递增），`versionName "1.0"` 按喜好改（显示用）
@@ -124,7 +164,7 @@ ANDROID_AVD_HOME=/d/develop/Android_AVD ANDROID_SDK_ROOT=/d/develop/Android_SDK 
 - **请把这两个文件备份到网盘/U盘**。以后所有版本必须用同一把钥匙签名才能覆盖安装；钥匙丢了只能卸载重装（先导出 JSON 就不丢数据）
 - 不要把它们传到公开的 git 仓库（.gitignore 已配置排除）
 
-## 五、想改点什么？代码地图
+## 六、想改点什么？代码地图
 
 ```
 app/src/main/
@@ -156,7 +196,7 @@ app/src/main/
 | 支持新的导入时间格式 | `io/DateParser.java` 的 `PATTERNS` 数组加一行 |
 | 改小组件样式 | `res/layout/widget_quick_note.xml` + `drawable/widget_bg.xml` |
 
-## 六、常见问题
+## 七、常见问题
 
 | 现象 | 原因与解决 |
 |---|---|

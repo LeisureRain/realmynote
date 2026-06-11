@@ -11,6 +11,7 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -39,8 +40,16 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_EXPORT_CSV = 12;
     private static final int REQ_IMPORT = 13;
 
+    private static final int PAGE_SIZE = 100;
+    /** 距列表底部不足该条数时预加载下一页 */
+    private static final int LOAD_AHEAD = 20;
+
     private NoteAdapter adapter;
     private TextView emptyView;
+    private boolean loadingMore = false;
+    private boolean hasMore = true;
+    /** 每次整页刷新递增，使在途的旧加载结果作废，避免错位追加 */
+    private int listGeneration = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,7 +58,12 @@ public class MainActivity extends AppCompatActivity {
 
         emptyView = findViewById(R.id.empty_view);
         RecyclerView list = findViewById(R.id.note_list);
-        list.setLayoutManager(new LinearLayoutManager(this));
+        androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        // 点标题回到列表顶部
+        toolbar.setOnClickListener(v -> list.scrollToPosition(0));
+        LinearLayoutManager layoutManager = new LinearLayoutManager(this);
+        list.setLayoutManager(layoutManager);
         adapter = new NoteAdapter(
                 note -> {
                     Intent it = new Intent(this, EditorActivity.class);
@@ -58,6 +72,18 @@ public class MainActivity extends AppCompatActivity {
                 },
                 this::confirmDelete);
         list.setAdapter(adapter);
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                if (dy <= 0) {
+                    return;
+                }
+                if (layoutManager.findLastVisibleItemPosition()
+                        >= adapter.getItemCount() - LOAD_AHEAD) {
+                    loadMore();
+                }
+            }
+        });
 
         findViewById(R.id.fab_new).setOnClickListener(v ->
                 startActivity(new Intent(this, EditorActivity.class)));
@@ -69,10 +95,44 @@ public class MainActivity extends AppCompatActivity {
         reload();
     }
 
+    /** 整页刷新：重新读取「已加载条数」（至少一页），保持滚动位置 */
     private void reload() {
-        List<Note> notes = NoteRepository.get(this).getAll();
-        adapter.submit(notes);
-        emptyView.setVisibility(notes.isEmpty() ? View.VISIBLE : View.GONE);
+        int target = Math.max(adapter.getItemCount(), PAGE_SIZE);
+        int generation = ++listGeneration;
+        new Thread(() -> {
+            List<Note> notes = NoteRepository.get(this).getPage(target, 0);
+            runOnUiThread(() -> {
+                if (generation != listGeneration) {
+                    return;
+                }
+                hasMore = notes.size() == target;
+                loadingMore = false;
+                adapter.submit(notes);
+                emptyView.setVisibility(notes.isEmpty() ? View.VISIBLE : View.GONE);
+            });
+        }).start();
+    }
+
+    private void loadMore() {
+        if (loadingMore || !hasMore) {
+            return;
+        }
+        loadingMore = true;
+        int offset = adapter.getItemCount();
+        int generation = listGeneration;
+        new Thread(() -> {
+            List<Note> more = NoteRepository.get(this).getPage(PAGE_SIZE, offset);
+            runOnUiThread(() -> {
+                if (generation != listGeneration) {
+                    return;
+                }
+                loadingMore = false;
+                hasMore = more.size() == PAGE_SIZE;
+                if (!more.isEmpty()) {
+                    adapter.append(more);
+                }
+            });
+        }).start();
     }
 
     private void confirmDelete(Note note) {
@@ -104,6 +164,15 @@ public class MainActivity extends AppCompatActivity {
         }
         if (id == R.id.action_export) {
             chooseExportFormat();
+            return true;
+        }
+        if (id == R.id.action_about) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.action_about)
+                    .setMessage(getString(R.string.about_message,
+                            BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
             return true;
         }
         return super.onOptionsItemSelected(item);

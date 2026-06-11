@@ -23,12 +23,25 @@ public class NoteRepository {
         helper = new NoteDbHelper(context);
     }
 
-    /** 全部笔记，按创建时间倒序 */
+    /** 全部笔记，按创建时间倒序（导出用；列表展示走 getPage） */
     public List<Note> getAll() {
         List<Note> notes = new ArrayList<>();
         SQLiteDatabase db = helper.getReadableDatabase();
         try (Cursor c = db.query("notes", null, null, null, null, null,
                 "created_at DESC, id DESC")) {
+            while (c.moveToNext()) {
+                notes.add(fromCursor(c));
+            }
+        }
+        return notes;
+    }
+
+    /** 分页查询，按创建时间倒序；offset 从 0 开始 */
+    public List<Note> getPage(int limit, int offset) {
+        List<Note> notes = new ArrayList<>();
+        SQLiteDatabase db = helper.getReadableDatabase();
+        try (Cursor c = db.query("notes", null, null, null, null, null,
+                "created_at DESC, id DESC", offset + "," + limit)) {
             while (c.moveToNext()) {
                 notes.add(fromCursor(c));
             }

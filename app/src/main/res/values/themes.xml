@@ -9,4 +9,10 @@
         <item name="colorOnSecondary">@color/white</item>
         <item name="android:statusBarColor">@color/primary_dark</item>
     </style>
+
+    <!-- MainActivity 用：标题栏改为布局内 Toolbar（标题可点击回顶部） -->
+    <style name="Theme.RealMyNote.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
 </resources>

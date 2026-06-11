@@ -38,6 +38,12 @@ public class NoteAdapter extends RecyclerView.Adapter<NoteAdapter.Holder> {
         notifyDataSetChanged();
     }
 
+    public void append(List<Note> moreNotes) {
+        int start = notes.size();
+        notes.addAll(moreNotes);
+        notifyItemRangeInserted(start, moreNotes.size());
+    }
+
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
