@@ -1,5 +1,7 @@
 # RealMyNote (我的记事本)
 
+> [中文版](README.md)
+
 A truly personal Android notes app — **no account, no network by default, purely local storage**. It cares about only two things: **when you wrote it** and **what you wrote**, just like a traditional diary.
 
 | | |
