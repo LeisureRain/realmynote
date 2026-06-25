@@ -209,6 +209,8 @@ app/src/main/
 | 导入后部分笔记时间不对 | 那些行的时间格式没被识别（导入完成弹窗有提示条数），改成 `2023-05-01` 这类标准格式重导，重复内容会自动跳过 |
 | Git Bash 里 adb 操作带中文名的文件失败 | Windows bash 编码问题，用通配符代替中文文件名，如 `adb shell 'cp /sdcard/Download/*2026*.csv ...'` |
 
+English version: [README_EN.md](README_EN.md)
+
 ## 其他文档
 
 - `CLAUDE.md` — 给 AI 助手（Claude Code）看的项目说明，让它日后能快速上手帮你改代码

@@ -67,3 +67,5 @@ See [docs/screenshots/](docs/screenshots/) for UI previews.
 ## License
 
 Personal project by [LeisureRain](https://github.com/LeisureRain). Free to use, modify, and distribute.
+
+中文版： [README.md](README.md)
