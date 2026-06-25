@@ -5,12 +5,15 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
+import com.romp.realmynote.backup.BackupManager;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class NoteRepository {
     private static NoteRepository instance;
     private final NoteDbHelper helper;
+    private final Context appContext;
 
     public static synchronized NoteRepository get(Context context) {
         if (instance == null) {
@@ -20,6 +23,7 @@ public class NoteRepository {
     }
 
     private NoteRepository(Context context) {
+        appContext = context;
         helper = new NoteDbHelper(context);
     }
 
@@ -63,17 +67,20 @@ public class NoteRepository {
     public long insert(Note note) {
         long id = helper.getWritableDatabase().insert("notes", null, toValues(note));
         note.id = id;
+        BackupManager.onDataChanged(appContext);
         return id;
     }
 
     public void update(Note note) {
         helper.getWritableDatabase().update("notes", toValues(note), "id=?",
                 new String[]{String.valueOf(note.id)});
+        BackupManager.onDataChanged(appContext);
     }
 
     public void delete(long id) {
         helper.getWritableDatabase().delete("notes", "id=?",
                 new String[]{String.valueOf(id)});
+        BackupManager.onDataChanged(appContext);
     }
 
     /**
@@ -98,6 +105,9 @@ public class NoteRepository {
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
+        }
+        if (inserted > 0) {
+            BackupManager.onDataChanged(appContext);
         }
         return new int[]{inserted, skipped};
     }
@@ -125,5 +135,35 @@ public class NoteRepository {
                 c.getLong(c.getColumnIndexOrThrow("created_at")),
                 c.getLong(c.getColumnIndexOrThrow("updated_at")),
                 c.getString(c.getColumnIndexOrThrow("content")));
+    }
+
+    // ---------- 云备份记录 backup_log ----------
+
+    public void insertBackupLog(long ts, String type, String status, String message, int noteCount) {
+        ContentValues v = new ContentValues();
+        v.put("ts", ts);
+        v.put("type", type);
+        v.put("status", status);
+        v.put("message", message);
+        v.put("note_count", noteCount);
+        helper.getWritableDatabase().insert("backup_log", null, v);
+    }
+
+    /** 最近一条备份记录，无则返回 null（设置页只展示上一次结果）。 */
+    public BackupLog getLastBackupLog() {
+        SQLiteDatabase db = helper.getReadableDatabase();
+        try (Cursor c = db.query("backup_log", null, null, null, null, null,
+                "ts DESC, id DESC", "1")) {
+            if (c.moveToFirst()) {
+                return new BackupLog(
+                        c.getLong(c.getColumnIndexOrThrow("id")),
+                        c.getLong(c.getColumnIndexOrThrow("ts")),
+                        c.getString(c.getColumnIndexOrThrow("type")),
+                        c.getString(c.getColumnIndexOrThrow("status")),
+                        c.getString(c.getColumnIndexOrThrow("message")),
+                        c.getInt(c.getColumnIndexOrThrow("note_count")));
+            }
+        }
+        return null;
     }
 }

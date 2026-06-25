@@ -8,6 +8,7 @@ import android.provider.OpenableColumns;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -17,6 +18,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.romp.realmynote.backup.BackupManager;
+import com.romp.realmynote.backup.PublicBackup;
 import com.romp.realmynote.data.Note;
 import com.romp.realmynote.data.NoteRepository;
 import com.romp.realmynote.io.CsvExporter;
@@ -93,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         reload();
+        BackupManager.maybeRunPeriodic(this);
     }
 
     /** 整页刷新：重新读取「已加载条数」（至少一页），保持滚动位置 */
@@ -166,6 +170,14 @@ public class MainActivity extends AppCompatActivity {
             chooseExportFormat();
             return true;
         }
+        if (id == R.id.action_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        if (id == R.id.action_local_backup) {
+            showLocalBackupDialog();
+            return true;
+        }
         if (id == R.id.action_about) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.action_about)
@@ -176,6 +188,53 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    // ---------- 本地备份 ----------
+
+    private void showLocalBackupDialog() {
+        View view = getLayoutInflater().inflate(R.layout.dialog_local_backup, null);
+        TextView location = view.findViewById(R.id.lb_location);
+        TextView time = view.findViewById(R.id.lb_time);
+        Button button = view.findViewById(R.id.lb_button);
+
+        location.setText(PublicBackup.displayPath());
+        updateLocalBackupTime(time);
+
+        button.setOnClickListener(v -> {
+            button.setEnabled(false);
+            new Thread(() -> {
+                BackupManager.LocalResult r = BackupManager.backupLocalNow(this);
+                runOnUiThread(() -> {
+                    button.setEnabled(true);
+                    updateLocalBackupTime(time);
+                    String msg;
+                    if (r.publicOk) {
+                        msg = getString(R.string.local_backup_done);
+                    } else if (r.privateOk) {
+                        msg = getString(R.string.local_backup_partial, r.publicError);
+                    } else {
+                        msg = getString(R.string.local_backup_failed, r.publicError);
+                    }
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                });
+            }).start();
+        });
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.local_backup_title)
+                .setView(view)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    private void updateLocalBackupTime(TextView time) {
+        long ts = BackupManager.lastLocalBackupAt(this);
+        if (ts <= 0) {
+            time.setText(R.string.local_backup_time_never);
+        } else {
+            time.setText(getString(R.string.local_backup_time, DateFmt.display(ts)));
+        }
     }
 
     // ---------- 导出 ----------

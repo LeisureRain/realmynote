@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- 备份整个 databases 目录（含 notes.db 及其 -wal/-shm 附属文件） -->
+    <!-- 仅备份 databases 目录（含 notes.db 及其 -wal/-shm）。
+         采用 include-only：未列出的 sharedpref（含 webdav_backup 凭据）一律不备份。 -->
     <include domain="database" path="." />
 </full-backup-content>

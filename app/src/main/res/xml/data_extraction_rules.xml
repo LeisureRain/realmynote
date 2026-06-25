@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- include-only：仅 databases 入备份/迁移；webdav_backup 凭据等 sharedpref 不外传 -->
     <cloud-backup>
         <include domain="database" path="." />
     </cloud-backup>
