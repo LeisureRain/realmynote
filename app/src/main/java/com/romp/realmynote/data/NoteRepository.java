@@ -53,6 +53,20 @@ public class NoteRepository {
         return notes;
     }
 
+    public List<Note> searchPage(String keyword, int limit, int offset) {
+        List<Note> notes = new ArrayList<>();
+        SQLiteDatabase db = helper.getReadableDatabase();
+        String pattern = "%" + escapeLike(keyword) + "%";
+        try (Cursor c = db.query("notes", null, "content LIKE ? ESCAPE '\\'",
+                new String[]{pattern}, null, null,
+                "created_at DESC, id DESC", offset + "," + limit)) {
+            while (c.moveToNext()) {
+                notes.add(fromCursor(c));
+            }
+        }
+        return notes;
+    }
+
     public Note getById(long id) {
         SQLiteDatabase db = helper.getReadableDatabase();
         try (Cursor c = db.query("notes", null, "id=?",
@@ -127,6 +141,12 @@ public class NoteRepository {
         v.put("updated_at", n.updatedAt);
         v.put("content", n.content);
         return v;
+    }
+
+    private static String escapeLike(String s) {
+        return s.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 
     private static Note fromCursor(Cursor c) {

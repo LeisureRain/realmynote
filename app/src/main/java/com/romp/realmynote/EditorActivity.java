@@ -1,6 +1,8 @@
 package com.romp.realmynote;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.EditText;
@@ -50,6 +52,20 @@ public class EditorActivity extends AppCompatActivity {
             bar.setDisplayHomeAsUpEnabled(true);
         }
         editor.requestFocus();
+        editor.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                invalidateOptionsMenu();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
     }
 
     @Override
@@ -85,6 +101,19 @@ public class EditorActivity extends AppCompatActivity {
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_editor, menu);
         return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem deleteItem = menu.findItem(R.id.action_delete);
+        if (deleteItem != null) {
+            deleteItem.setVisible(note != null);
+        }
+        MenuItem doneItem = menu.findItem(R.id.action_done);
+        if (doneItem != null) {
+            doneItem.setVisible(note != null || !editor.getText().toString().trim().isEmpty());
+        }
+        return super.onPrepareOptionsMenu(menu);
     }
 
     @Override

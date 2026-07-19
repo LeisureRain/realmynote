@@ -62,3 +62,11 @@ adb shell bmgr restore 1 com.romp.realmynote
 ## 测试数据
 
 `testdata/` 下有验证导入用的样例：`test_import.csv`（UTF-8 多日期格式+引号多行）、`test_gbk.csv`（GBK 编码）、`test_import.xlsx`（由 `xlsx_src/` 用 `jar -cfM` 打包的最小 xlsx，含序列日期/共享字符串/inlineStr）。修改导入逻辑后用它们回归。
+## Windows packaging
+
+On Windows, use the root `package.bat` script to build package artifacts into `dist/`.
+It mirrors `package.sh`: reads `versionName` from `app/build.gradle`, sets
+`JAVA_HOME=D:\develop\Android Studio\jre`, runs `gradlew.bat assembleRelease --quiet`,
+copies `app/build/outputs/apk/release/app-release.apk` to
+`dist/realmynote-v<version>-release.apk`, and also copies the existing debug APK to
+`dist/realmynote-v<version>-debug.apk` when present.

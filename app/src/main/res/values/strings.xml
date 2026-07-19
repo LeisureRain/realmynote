@@ -7,6 +7,9 @@
     <string name="new_note">新建笔记</string>
 
     <string name="action_import">导入笔记</string>
+    <string name="action_search">搜索</string>
+    <string name="search_hint">搜索笔记</string>
+    <string name="search_empty">没有找到相关笔记</string>
     <string name="action_export">导出全部笔记</string>
     <string name="action_settings">云备份设置</string>
     <string name="action_local_backup">本地备份</string>
@@ -14,7 +17,8 @@
     <string name="action_done">完成</string>
     <string name="action_delete">删除</string>
 
-    <string name="about_message">我的记事本 v%1$s（构建 %2$d）\n\n默认本地存储的个人笔记，无账号、数据存于本机。\n如需异地保险，可在「云备份设置」里配置 WebDAV，把数据备份到你自己的 NAS / 网盘——仅在你配置启用后才会联网上传。\n\n作者：LeisureRain</string>
+    <string name="about_message">我的记事本 v%1$s（构建 %2$d）\n\n默认本地存储的个人笔记，无账号、数据存于本机。\n如需异地保险，可在「云备份设置」里配置 WebDAV，把数据备份到你自己的 NAS / 网盘——仅在你配置启用后才会联网上传。\n\n作者：LeisureRain\n有使用问题或功能建议请邮件联系我：srpol@outlook.com</string>
+    <string name="email_copied">邮箱已复制</string>
 
     <string name="delete_title">删除这条笔记？</string>
     <string name="delete_message">删除后无法恢复。</string>
@@ -38,6 +42,7 @@
     <string name="widget_label">快速写笔记</string>
     <string name="widget_write">写笔记</string>
     <string name="widget_desc">一键进入写作界面</string>
+    <string name="shortcut_write_long">快速写一条新笔记</string>
 
     <!-- WebDAV 云备份 -->
     <string name="settings_title">云备份设置</string>
@@ -71,7 +76,7 @@
     <string name="local_backup_location_label">备份位置</string>
     <string name="local_backup_time">上次本地备份：%1$s</string>
     <string name="local_backup_time_never">上次本地备份：尚未</string>
-    <string name="local_backup_desc">每次新增、修改或删除笔记后，会自动备份到上述位置。该文件在卸载 App 或清除数据后依然保留，重装后用「导入笔记」即可恢复。</string>
+    <string name="local_backup_desc">每次新增、修改或删除笔记后，会自动备份到上述位置。该文件在卸载 App 或清除数据后依然保留，重装后用「导入笔记」即可恢复。若更换手机或转让设备，请手动清理备份文件，避免数据泄露。</string>
     <string name="local_backup_now">立即本地备份</string>
     <string name="local_backup_done">本地备份完成</string>
     <string name="local_backup_partial">已存到私有目录，但写公共目录失败：%1$s</string>

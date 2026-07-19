@@ -1,10 +1,16 @@
 package com.romp.realmynote;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -15,6 +21,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SearchView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -42,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_EXPORT_JSON = 11;
     private static final int REQ_EXPORT_CSV = 12;
     private static final int REQ_IMPORT = 13;
+    private static final String CONTACT_EMAIL = "srpol@outlook.com";
 
     private static final int PAGE_SIZE = 100;
     /** 距列表底部不足该条数时预加载下一页 */
@@ -53,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean hasMore = true;
     /** 每次整页刷新递增，使在途的旧加载结果作废，避免错位追加 */
     private int listGeneration = 0;
+    private String currentQuery = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,10 +110,14 @@ public class MainActivity extends AppCompatActivity {
 
     /** 整页刷新：重新读取「已加载条数」（至少一页），保持滚动位置 */
     private void reload() {
-        int target = Math.max(adapter.getItemCount(), PAGE_SIZE);
+        reload(Math.max(adapter.getItemCount(), PAGE_SIZE));
+    }
+
+    private void reload(int target) {
         int generation = ++listGeneration;
+        String query = currentQuery;
         new Thread(() -> {
-            List<Note> notes = NoteRepository.get(this).getPage(target, 0);
+            List<Note> notes = loadNotes(query, target, 0);
             runOnUiThread(() -> {
                 if (generation != listGeneration) {
                     return;
@@ -112,7 +125,7 @@ public class MainActivity extends AppCompatActivity {
                 hasMore = notes.size() == target;
                 loadingMore = false;
                 adapter.submit(notes);
-                emptyView.setVisibility(notes.isEmpty() ? View.VISIBLE : View.GONE);
+                updateEmptyState(notes, query);
             });
         }).start();
     }
@@ -124,8 +137,9 @@ public class MainActivity extends AppCompatActivity {
         loadingMore = true;
         int offset = adapter.getItemCount();
         int generation = listGeneration;
+        String query = currentQuery;
         new Thread(() -> {
-            List<Note> more = NoteRepository.get(this).getPage(PAGE_SIZE, offset);
+            List<Note> more = loadNotes(query, PAGE_SIZE, offset);
             runOnUiThread(() -> {
                 if (generation != listGeneration) {
                     return;
@@ -137,6 +151,28 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }).start();
+    }
+
+    private List<Note> loadNotes(String query, int limit, int offset) {
+        if (query == null || query.isEmpty()) {
+            return NoteRepository.get(this).getPage(limit, offset);
+        }
+        return NoteRepository.get(this).searchPage(query, limit, offset);
+    }
+
+    private void updateEmptyState(List<Note> notes, String query) {
+        emptyView.setText(query == null || query.isEmpty()
+                ? R.string.empty_hint : R.string.search_empty);
+        emptyView.setVisibility(notes.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void applySearch(String query) {
+        String normalized = query == null ? "" : query.trim();
+        if (normalized.equals(currentQuery)) {
+            return;
+        }
+        currentQuery = normalized;
+        reload(PAGE_SIZE);
     }
 
     private void confirmDelete(Note note) {
@@ -156,6 +192,35 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_main, menu);
+        MenuItem searchItem = menu.findItem(R.id.action_search);
+        SearchView searchView = (SearchView) searchItem.getActionView();
+        searchView.setQueryHint(getString(R.string.search_hint));
+        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                applySearch(query);
+                searchView.clearFocus();
+                return true;
+            }
+
+            @Override
+            public boolean onQueryTextChange(String newText) {
+                applySearch(newText);
+                return true;
+            }
+        });
+        searchItem.setOnActionExpandListener(new MenuItem.OnActionExpandListener() {
+            @Override
+            public boolean onMenuItemActionExpand(MenuItem item) {
+                return true;
+            }
+
+            @Override
+            public boolean onMenuItemActionCollapse(MenuItem item) {
+                applySearch("");
+                return true;
+            }
+        });
         return true;
     }
 
@@ -179,15 +244,43 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         if (id == R.id.action_about) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.action_about)
-                    .setMessage(getString(R.string.about_message,
-                            BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
-                    .setPositiveButton(R.string.ok, null)
-                    .show();
+            showAboutDialog();
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void showAboutDialog() {
+        String message = getString(R.string.about_message,
+                BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE);
+        SpannableString spannable = new SpannableString(message);
+        int emailStart = message.indexOf(CONTACT_EMAIL);
+        if (emailStart >= 0) {
+            int emailEnd = emailStart + CONTACT_EMAIL.length();
+            spannable.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(@NonNull View widget) {
+                    ClipboardManager clipboard =
+                            (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(
+                                ClipData.newPlainText(CONTACT_EMAIL, CONTACT_EMAIL));
+                        Toast.makeText(MainActivity.this,
+                                R.string.email_copied, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }, emailStart, emailEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.action_about)
+                .setMessage(spannable)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+        TextView messageView = dialog.findViewById(android.R.id.message);
+        if (messageView != null) {
+            messageView.setMovementMethod(LinkMovementMethod.getInstance());
+        }
     }
 
     // ---------- 本地备份 ----------
